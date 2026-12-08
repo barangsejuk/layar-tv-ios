@@ -176,6 +176,14 @@ struct LivePlayerDeckView: View {
                         .font(DesignTokens.Typography.label)
                         .foregroundColor(DesignTokens.Colors.secondaryText(colorScheme))
                 }
+
+                if let epg = playerManager.currentEPG {
+                    let epgText = epg.nextTitle.map { "NOW: \(epg.nowTitle)  |  NEXT: \($0)" } ?? "NOW: \(epg.nowTitle)"
+                    Text(epgText)
+                        .font(DesignTokens.Typography.label)
+                        .foregroundColor(DesignTokens.Colors.secondaryText(colorScheme))
+                        .lineLimit(1)
+                }
             }
 
             Spacer(minLength: 4)

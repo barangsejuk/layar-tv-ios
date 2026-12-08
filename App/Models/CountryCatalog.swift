@@ -47,6 +47,7 @@ enum CountryCatalog {
     /// Verified secondary open-source playlists merged per country (Free-TV/IPTV & iptv-org/sources).
     static func extraSourceURLs(for countryCode: String) -> [URL] {
         let map: [String: [String]] = [
+            "th": ["https://iptv-org.github.io/iptv/sources/th_v2hcdn.m3u"],
             "jp": ["https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_japan.m3u8"],
             "kr": ["https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_korea.m3u8"],
             "tw": ["https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_taiwan.m3u8"],
@@ -63,18 +64,74 @@ enum CountryCatalog {
             "nz": ["https://iptv-org.github.io/iptv/sources/nz_samsung.m3u"],
             "in": [
                 "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_india.m3u8",
-                "https://iptv-org.github.io/iptv/sources/in_doordarshan.m3u"
+                "https://iptv-org.github.io/iptv/sources/in_doordarshan.m3u",
+                "https://iptv-org.github.io/iptv/sources/in_pishow.m3u",
+                "https://iptv-org.github.io/iptv/sources/in_distro.m3u"
             ],
             "cn": [
                 "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_china.m3u8",
                 "https://iptv-org.github.io/iptv/sources/cn_cgtn.m3u",
                 "https://iptv-org.github.io/iptv/sources/cn_cctv.m3u"
             ],
-            "mn": ["https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_mongolia.m3u8"],
-            "us": ["https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_usa.m3u8"],
-            "gb": ["https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_uk.m3u8"],
-            "ca": ["https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_canada.m3u8"],
-            "pl": ["https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_poland.m3u8"]
+            "mn": [
+                "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_mongolia.m3u8",
+                "https://iptv-org.github.io/iptv/sources/mn_skygo.m3u"
+            ],
+            "us": [
+                "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_usa.m3u8",
+                "https://iptv-org.github.io/iptv/sources/us_pluto.m3u",
+                "https://iptv-org.github.io/iptv/sources/us_samsung.m3u",
+                "https://iptv-org.github.io/iptv/sources/us_plex.m3u",
+                "https://iptv-org.github.io/iptv/sources/us_roku.m3u",
+                "https://iptv-org.github.io/iptv/sources/us_tubi.m3u",
+                "https://iptv-org.github.io/iptv/sources/us_xumo.m3u",
+                "https://iptv-org.github.io/iptv/sources/us_pbs.m3u",
+                "https://iptv-org.github.io/iptv/sources/us_abcnews.m3u",
+                "https://iptv-org.github.io/iptv/sources/us_cbsn.m3u"
+            ],
+            "gb": [
+                "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_uk.m3u8",
+                "https://iptv-org.github.io/iptv/sources/uk_bbc.m3u",
+                "https://iptv-org.github.io/iptv/sources/uk_pluto.m3u",
+                "https://iptv-org.github.io/iptv/sources/uk_samsung.m3u",
+                "https://iptv-org.github.io/iptv/sources/uk_rakuten.m3u"
+            ],
+            "ca": [
+                "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_canada.m3u8",
+                "https://iptv-org.github.io/iptv/sources/ca_pluto.m3u",
+                "https://iptv-org.github.io/iptv/sources/ca_stingray.m3u"
+            ],
+            "pl": [
+                "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_poland.m3u8",
+                "https://iptv-org.github.io/iptv/sources/pl_rakuten.m3u"
+            ],
+            "de": [
+                "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_germany.m3u8",
+                "https://iptv-org.github.io/iptv/sources/de_pluto.m3u"
+            ],
+            "fr": [
+                "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_france.m3u8",
+                "https://iptv-org.github.io/iptv/sources/fr_pluto.m3u"
+            ],
+            "es": [
+                "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_spain.m3u8",
+                "https://iptv-org.github.io/iptv/sources/es_pluto.m3u"
+            ],
+            "it": [
+                "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_italy.m3u8",
+                "https://iptv-org.github.io/iptv/sources/it_pluto.m3u"
+            ],
+            "tr": ["https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_turkey.m3u8"],
+            "sa": ["https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_saudi_arabia.m3u8"],
+            "ae": ["https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_united_arab_emirates.m3u8"],
+            "br": [
+                "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_brazil.m3u8",
+                "https://iptv-org.github.io/iptv/sources/br_pluto.m3u"
+            ],
+            "mx": [
+                "https://raw.githubusercontent.com/Free-TV/IPTV/master/playlists/playlist_mexico.m3u8",
+                "https://iptv-org.github.io/iptv/sources/mx_pluto.m3u"
+            ]
         ]
         let urls = map[countryCode.lowercased()] ?? []
         return urls.compactMap { URL(string: $0) }

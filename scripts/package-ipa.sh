@@ -38,8 +38,8 @@ cp -R "$APP_SRC" build/Payload/LayarTV.app
 
 ldid -SApp/LayarTV.entitlements "build/Payload/LayarTV.app/LayarTV"
 
-echo "== Creating LayarTV-1.0.0-ios.ipa =="
-ditto -c -k --sequesterRsrc --keepParent build/Payload dist/LayarTV-1.0.0-ios.ipa
+echo "== Creating LayarTV-1.1.0-ios.ipa =="
+ditto -c -k --sequesterRsrc --keepParent build/Payload dist/LayarTV-1.1.0-ios.ipa
 
-ls -lh dist/LayarTV-1.0.0-ios.ipa
-unzip -l dist/LayarTV-1.0.0-ios.ipa | head -n 40
+ls -lh dist/LayarTV-1.1.0-ios.ipa
+unzip -l dist/LayarTV-1.1.0-ios.ipa | head -n 40

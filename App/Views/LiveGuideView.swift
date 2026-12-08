@@ -54,6 +54,7 @@ struct LiveGuideView: View {
 
             countryRail
             categoryRail
+            networkPresetRail
             searchBar
                 .padding(.horizontal, DesignTokens.Spacing.lg)
 
@@ -77,6 +78,7 @@ struct LiveGuideView: View {
                 VStack(spacing: DesignTokens.Spacing.sm) {
                     countryRail
                     categoryRail
+                    networkPresetRail
                     searchBar
                     channelListContainer
                 }
@@ -150,6 +152,8 @@ struct LiveGuideView: View {
             return "Category: \(title)"
         case .custom(let playlist):
             return "Custom: \(playlist.name)"
+        case .xtream(let portal):
+            return "Xtream: \(portal.name)"
         }
     }
 
@@ -275,6 +279,52 @@ struct LiveGuideView: View {
         }
     }
 
+    private var networkPresetRail: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: DesignTokens.Spacing.sm) {
+                ForEach(NetworkPreset.presets) { preset in
+                    let isSelected = channelStore.selectedNetworkPreset == preset
+                    Button {
+                        channelStore.selectedNetworkPreset = preset
+                        channelStore.recomputeVisibleChannels()
+                    } label: {
+                        Text(preset.title)
+                            .font(DesignTokens.Typography.label)
+                            .foregroundColor(
+                                isSelected
+                                    ? DesignTokens.Colors.onTertiary
+                                    : DesignTokens.Colors.secondaryText(colorScheme)
+                            )
+                            .padding(.horizontal, DesignTokens.Spacing.md)
+                            .frame(minHeight: 34)
+                            .background(
+                                RoundedRectangle(cornerRadius: DesignTokens.Radius.sm, style: .continuous)
+                                    .fill(
+                                        isSelected
+                                            ? DesignTokens.Colors.tallyVermilion
+                                            : DesignTokens.Colors.surface(colorScheme)
+                                    )
+                            )
+                            .overlay(
+                                RoundedRectangle(cornerRadius: DesignTokens.Radius.sm, style: .continuous)
+                                    .stroke(
+                                        isSelected
+                                            ? DesignTokens.Colors.tallyVermilion
+                                            : DesignTokens.Colors.hairline(colorScheme),
+                                        lineWidth: 1
+                                    )
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .frame(minHeight: DesignTokens.minimumTapTarget)
+                    .accessibilityLabel("Filter by \(preset.title)")
+                    .accessibilityAddTraits(isSelected ? .isSelected : [])
+                }
+            }
+            .padding(.horizontal, horizontalSizeClass == .regular ? 0 : DesignTokens.Spacing.lg)
+        }
+    }
+
     private var searchBar: some View {
         HStack(spacing: DesignTokens.Spacing.sm) {
             Image(systemName: "magnifyingglass")
@@ -348,14 +398,15 @@ struct LiveGuideView: View {
 
         case .loaded:
             if channelStore.visibleChannels.isEmpty {
-                if channelStore.selectedCategory != .all || !channelStore.searchQuery.isEmpty || channelStore.hideOfflineStreams {
+                if channelStore.selectedCategory != .all || channelStore.selectedNetworkPreset != .all || !channelStore.searchQuery.isEmpty || channelStore.hideOfflineStreams {
                     StateMessageView(
                         symbol: "line.3.horizontal.decrease.circle",
                         title: "No Matching Channels",
-                        message: "No channels match your active category, search query, or offline filter.",
+                        message: "No channels match your active category, network preset, search query, or offline filter.",
                         actionTitle: "Reset Filters"
                     ) {
                         channelStore.selectedCategory = .all
+                        channelStore.selectedNetworkPreset = .all
                         channelStore.searchQuery = ""
                         channelStore.hideOfflineStreams = false
                         channelStore.recomputeVisibleChannels()

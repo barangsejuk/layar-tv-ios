@@ -11,9 +11,12 @@ struct Channel: Codable, Identifiable, Equatable, Hashable, Sendable {
     var category: ChannelCategory
     var countryCode: String?
     var streamURL: URL
+    var fallbackStreamURL: URL?
     var httpReferrer: String?
     var httpUserAgent: String?
     var isMPEGDASH: Bool
+    var xtreamPortalID: UUID?
+    var xtreamStreamID: Int?
 
     init(
         name: String,
@@ -23,8 +26,11 @@ struct Channel: Codable, Identifiable, Equatable, Hashable, Sendable {
         category: ChannelCategory,
         countryCode: String?,
         streamURL: URL,
+        fallbackStreamURL: URL? = nil,
         httpReferrer: String? = nil,
-        httpUserAgent: String? = nil
+        httpUserAgent: String? = nil,
+        xtreamPortalID: UUID? = nil,
+        xtreamStreamID: Int? = nil
     ) {
         self.name = name
         self.tvgId = tvgId
@@ -36,11 +42,14 @@ struct Channel: Codable, Identifiable, Equatable, Hashable, Sendable {
         self.category = category
         self.countryCode = countryCode
         self.streamURL = streamURL
+        self.fallbackStreamURL = fallbackStreamURL
         self.httpReferrer = httpReferrer
         self.httpUserAgent = httpUserAgent
         let lowerPath = streamURL.pathExtension.lowercased()
         let lowerFull = streamURL.absoluteString.lowercased()
         self.isMPEGDASH = (lowerPath == "mpd" || lowerFull.contains(".mpd?"))
+        self.xtreamPortalID = xtreamPortalID
+        self.xtreamStreamID = xtreamStreamID
         self.id = "\(streamURL.absoluteString)|\(name)"
     }
 

@@ -41,6 +41,7 @@ private struct CachedPlaylistPayload: Codable {
 final class ChannelStore: ObservableObject {
     @Published var selectedSource: PlaylistSource
     @Published var selectedCategory: ChannelCategory = .all
+    @Published var selectedNetworkPreset: NetworkPreset = .all
     @Published var searchQuery: String = ""
 
     @Published private(set) var rawChannels: [Channel] = []
@@ -52,6 +53,7 @@ final class ChannelStore: ObservableObject {
     @Published private(set) var favorites: [Channel] = []
     @Published private(set) var recentlyWatched: [Channel] = []
     @Published private(set) var customPlaylists: [CustomPlaylist] = []
+    @Published private(set) var xtreamPortals: [XtreamPortal] = []
     @Published private(set) var localBrokenTimestamps: [String: Date] = [:]
 
     // User preferences
@@ -143,6 +145,7 @@ final class ChannelStore: ObservableObject {
         self.favorites = loadSavedJSON([Channel].self, filename: "favorites.json") ?? []
         self.recentlyWatched = loadSavedJSON([Channel].self, filename: "recents.json") ?? []
         self.customPlaylists = loadSavedJSON([CustomPlaylist].self, filename: "custom_playlists.json") ?? []
+        self.xtreamPortals = loadSavedJSON([XtreamPortal].self, filename: "xtream_portals.json") ?? []
         self.localBrokenTimestamps = loadPrunedBrokenMap()
     }
 
@@ -180,10 +183,15 @@ final class ChannelStore: ObservableObject {
         await selectSource(.custom(playlist), forceRefresh: false)
     }
 
+    func selectXtreamPortal(_ portal: XtreamPortal) async {
+        await selectSource(.xtream(portal), forceRefresh: false)
+    }
+
     func selectSource(_ source: PlaylistSource, forceRefresh: Bool = false) async {
         loadTask?.cancel()
         selectedSource = source
         selectedCategory = .all
+        selectedNetworkPreset = .all
         searchQuery = ""
 
         loadTask = Task {
@@ -237,7 +245,12 @@ final class ChannelStore: ObservableObject {
             } else if !silent {
                 self.rawChannels = []
                 self.visibleChannels = []
-                self.loadState = .failed("Unable to load channels for \(source.displayTitle). Check your internet connection and retry.")
+                if case .xtream = source,
+                   let localized = (error as? LocalizedError)?.errorDescription {
+                    self.loadState = .failed(localized)
+                } else {
+                    self.loadState = .failed("Unable to load channels for \(source.displayTitle). Check your internet connection and retry.")
+                }
             }
         }
     }
@@ -279,6 +292,9 @@ final class ChannelStore: ObservableObject {
                 return []
             }
             return try await fetchSingleM3U(from: sourceURL, countryCode: nil)
+
+        case .xtream(let portal):
+            return try await XtreamService.shared.fetchLiveChannels(for: portal)
         }
     }
 
@@ -352,6 +368,10 @@ final class ChannelStore: ObservableObject {
             }
 
             if selectedCategory != .all && channel.category != selectedCategory {
+                continue
+            }
+
+            if !selectedNetworkPreset.matches(channel) {
                 continue
             }
 
@@ -478,6 +498,41 @@ final class ChannelStore: ObservableObject {
         }
     }
 
+    // MARK: - Xtream Codes Portals
+
+    @discardableResult
+    func addXtreamPortal(_ portal: XtreamPortal) -> XtreamPortal {
+        if let existingIndex = xtreamPortals.firstIndex(where: {
+            $0.baseURLString.lowercased() == portal.baseURLString.lowercased() &&
+            $0.username == portal.username
+        }) {
+            var updated = xtreamPortals[existingIndex]
+            updated.name = portal.name
+            updated.password = portal.password
+            xtreamPortals[existingIndex] = updated
+            saveJSON(xtreamPortals, filename: "xtream_portals.json", protected: true)
+            return updated
+        }
+        xtreamPortals.insert(portal, at: 0)
+        saveJSON(xtreamPortals, filename: "xtream_portals.json", protected: true)
+        return portal
+    }
+
+    func deleteXtreamPortal(_ portal: XtreamPortal) {
+        xtreamPortals.removeAll(where: { $0.id == portal.id })
+        saveJSON(xtreamPortals, filename: "xtream_portals.json", protected: true)
+        if case .xtream(let current) = selectedSource, current.id == portal.id {
+            Task {
+                await selectCountry(CountryCatalog.detectInitialCountryCode())
+            }
+        }
+    }
+
+    func portal(for id: UUID?) -> XtreamPortal? {
+        guard let id else { return nil }
+        return xtreamPortals.first(where: { $0.id == id })
+    }
+
     // MARK: - Cache & Timer
 
     func clearPlaylistCache() {
@@ -542,10 +597,13 @@ final class ChannelStore: ObservableObject {
         return try? JSONDecoder().decode(type, from: data)
     }
 
-    private func saveJSON<T: Encodable>(_ value: T, filename: String) {
+    private func saveJSON<T: Encodable>(_ value: T, filename: String, protected: Bool = false) {
         let file = appSupportDirectory.appendingPathComponent(filename)
         if let data = try? JSONEncoder().encode(value) {
-            try? data.write(to: file, options: .atomic)
+            let options: Data.WritingOptions = protected
+                ? [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
+                : .atomic
+            try? data.write(to: file, options: options)
         }
     }
 

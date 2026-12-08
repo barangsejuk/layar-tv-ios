@@ -19,6 +19,7 @@ final class LivePlayerManager: ObservableObject {
     @Published private(set) var measuredResolution: String?
     @Published private(set) var autoSkipRemaining: Int?
     @Published private(set) var isPaused: Bool = false
+    @Published private(set) var currentEPG: XtreamShortEPG?
 
     let player = AVPlayer()
 
@@ -26,6 +27,7 @@ final class LivePlayerManager: ObservableObject {
     private var playSessionID: Int = 0
     private var consecutiveAutoSkips: Int = 0
     private let maxConsecutiveAutoSkips: Int = 8
+    private var activeSessionUsedFallback: Bool = false
 
     private var statusObservation: NSKeyValueObservation?
     private var timeControlObservation: NSKeyValueObservation?
@@ -33,6 +35,7 @@ final class LivePlayerManager: ObservableObject {
     private var failedObserver: NSObjectProtocol?
     private var timeoutTask: Task<Void, Never>?
     private var autoSkipTask: Task<Void, Never>?
+    private var epgTask: Task<Void, Never>?
 
     init() {
         configureAudioSession()
@@ -98,6 +101,7 @@ final class LivePlayerManager: ObservableObject {
         player.replaceCurrentItem(with: nil)
         currentChannel = nil
         measuredResolution = nil
+        currentEPG = nil
         playbackState = .idle
         isPaused = false
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
@@ -115,6 +119,8 @@ final class LivePlayerManager: ObservableObject {
         currentChannel = channel
         currentQueue = queue.isEmpty ? [channel] : queue
         measuredResolution = nil
+        currentEPG = nil
+        activeSessionUsedFallback = false
         isPaused = false
         channelStore?.recordWatched(channel)
         updateNowPlaying(for: channel)
@@ -128,17 +134,33 @@ final class LivePlayerManager: ObservableObject {
             return
         }
 
+        if let portalID = channel.xtreamPortalID,
+           let streamID = channel.xtreamStreamID,
+           let portal = channelStore?.portal(for: portalID) {
+            epgTask = Task { [weak self] in
+                let epg = await XtreamService.shared.fetchShortEPG(for: portal, streamID: streamID)
+                guard !Task.isCancelled, let self, self.playSessionID == session else { return }
+                self.currentEPG = epg
+            }
+        }
+
+        loadAsset(url: channel.streamURL, channel: channel, session: session)
+    }
+
+    private func loadAsset(url: URL, channel: Channel, session: Int) {
+        teardownObservers()
+        timeoutTask?.cancel()
         playbackState = .loading
 
         var headers: [String: String] = [
-            "User-Agent": channel.httpUserAgent ?? "LayarTV/1.0 (iOS; AVFoundation)"
+            "User-Agent": channel.httpUserAgent ?? "LayarTV/1.1 (iOS; AVFoundation)"
         ]
         if let referrer = channel.httpReferrer {
             headers["Referer"] = referrer
         }
 
         let asset = AVURLAsset(
-            url: channel.streamURL,
+            url: url,
             options: ["AVURLAssetHTTPHeaderFieldsKey": headers]
         )
         let item = AVPlayerItem(asset: asset)
@@ -236,6 +258,15 @@ final class LivePlayerManager: ObservableObject {
         guard playSessionID == session else { return }
         timeoutTask?.cancel()
 
+        if !activeSessionUsedFallback,
+           let channel = currentChannel,
+           let fallback = channel.fallbackStreamURL,
+           fallback != channel.streamURL {
+            activeSessionUsedFallback = true
+            loadAsset(url: fallback, channel: channel, session: session)
+            return
+        }
+
         if markBroken, let channel = currentChannel {
             channelStore?.markStreamBroken(channel.streamURL)
         }
@@ -294,6 +325,8 @@ final class LivePlayerManager: ObservableObject {
         autoSkipTask?.cancel()
         autoSkipTask = nil
         autoSkipRemaining = nil
+        epgTask?.cancel()
+        epgTask = nil
     }
 
     private func teardownObservers() {
