@@ -1,0 +1,10 @@
+build/
+dist/
+*.xcodeproj
+*.xcworkspace
+xcuserdata/
+DerivedData/
+.DS_Store
+.hallmark/
+__pycache__/
+*.pyc

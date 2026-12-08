@@ -1,0 +1,36 @@
+name: Build LayarTV iOS IPA
+
+on:
+  push:
+    branches: [ main ]
+    paths-ignore:
+      - '**.md'
+  workflow_dispatch:
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen and ldid
+        run: |
+          brew install xcodegen ldid
+
+      - name: Build and package IPA
+        run: |
+          chmod +x scripts/package-ipa.sh
+          bash scripts/package-ipa.sh
+
+      - name: Verify Mach-O and entitlements
+        run: |
+          file build/Payload/LayarTV.app/LayarTV
+          ldid -e build/Payload/LayarTV.app/LayarTV || true
+
+      - name: Upload LayarTV iOS IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: LayarTV-1.0.0-ios-ipa
+          path: dist/LayarTV-1.0.0-ios.ipa
+          if-no-files-found: error
