@@ -1,44 +1,179 @@
-# LayarTV
+# LayarTV for iOS (`v1.0.0`)
 
-Open-source native SwiftUI and AVKit IPTV player for iPhone and iPad, inspired by [Gazibo-TV](https://github.com/wadekarg/Gazibo-TV) and powered by [iptv-org/iptv](https://github.com/iptv-org/iptv), [iptv-org/api](https://github.com/iptv-org/api), and [Free-TV/IPTV](https://github.com/Free-TV/IPTV).
+Open-source native SwiftUI + `AVKit` live IPTV player for iPhone and iPad (`iOS 16.0+`, `arm64`, Bundle ID `io.barangsejuk.layartv`, MIT License), inspired by [Gazibo-TV](https://github.com/wadekarg/Gazibo-TV) and powered by [iptv-org/iptv](https://github.com/iptv-org/iptv), [iptv-org/api](https://github.com/iptv-org/api), and [Free-TV/IPTV](https://github.com/Free-TV/IPTV).
+
+> **Latest Release:** [**LayarTV `v1.0.0` Releases Page**](https://github.com/barangsejuk/layar-tv-ios/releases/latest)
+>
+> **Direct IPA Download:** [**`LayarTV-1.0.0-ios.ipa` (`523,972` bytes)**](https://github.com/barangsejuk/layar-tv-ios/releases/download/v1.0.0/LayarTV-1.0.0-ios.ipa)
+>
+> **SHA-256:** `769FF7B40CB7E6A54CC415347A7CD7B7DB8DAE2C8931338D87F11C12F973B63D`
+>
+> *No $99/year TestFlight account needed: LayarTV uses zero restricted Apple Developer entitlements (`App/LayarTV.entitlements` is empty), so **all sideloading methods work, including Free Apple IDs and LiveContainer**.*
+
+---
+
+## Architecture & Playback Pipeline
+
+```mermaid
+flowchart LR
+    Sources["iptv-org + Free-TV + FAST M3U + Custom M3U"] --> Parser["M3UParser (tvg-id, Referer, User-Agent)"]
+    API["IPTVOrgAPIService (channels, logos, blocklist)"] --> Store["ChannelStore (NSFW/DMCA Filter + 24h Offline Quarantine)"]
+    Parser --> Store
+    Store --> Guide["LiveGuideView (iPhone Stack / iPad Split Monitor)"]
+    Guide --> Player["LivePlayerManager (AVKit + PiP + AirPlay + 14s Timeout + Auto-Skip)"]
+```
+
+---
 
 ## Features
 
-- **APJ Regional Hub & 130+ Countries**: One-tap access to **APJ Region**, **ASEAN**, **East Asia & Japan**, **Oceania**, **South Asia**, and **Pan-Asia** playlists, plus country channels automatically enriched and merged across `iptv-org` and `Free-TV/IPTV` + FAST providers (`Samsung TV Plus AU/NZ/US/UK`, `Dens.TV`, `Doordarshan`, `CGTN`, `Pluto TV`, `Plex`, `Roku`).
-- **APJ Languages & Global Categories**: Browse channels by regional languages (Bahasa Melayu, Bahasa Indonesia, Japanese, Korean, Mandarin, Cantonese, Tamil, Thai, Vietnamese) or global categories (World News, Sports, Movies, Music, Documentary, Kids, Science).
-- **Native AVKit Playback with Header Support**: Plays `.m3u8` / HTTP live streams with `http-referrer` (`Referer`) and `User-Agent` headers, Picture-in-Picture, AirPlay, background audio, and Lock Screen / Control Center channel zapping.
-- **Broken-Stream Auto-Skip**: Timeouts (14s), playback failures, and unsupported `.mpd` streams are marked offline locally for 24 hours and trigger a configurable 5-second countdown (`3s`, `5s`, or `10s`, or disabled) to advance to the next healthy channel.
-- **Content & Health Filtering**: Uses `iptv-org/api/blocklist.json`, `channels.json`, `logos.json`, and Gazibo-TV's `blocklist.json` to filter NSFW/DMCA channels, enrich logos/categories, and deprioritize dead streams.
-- **Favorites, Watch History & Custom M3U**: Save channels locally across playlists, jump back into recently watched feeds, or import custom remote M3U URLs and pasted `#EXTM3U` text.
-- **Verified Design System (`DESIGN.md`)**: Built against [DESIGN.md](DESIGN.md) (`@google/design.md` lint-clean) with both **Studio Carbon** dark mode and **Daylight Paper** light mode.
+- **APJ Regional Hub & Multi-Source Country Merging**:
+  - **6 APJ Regional Directories**: `APJ Region (All)`, `ASEAN (Southeast Asia)`, `East Asia & Japan`, `Oceania`, `South Asia`, and `Pan-Asia Broadcast`.
+  - **9 APJ Language Playlists**: Bahasa Melayu, Bahasa Indonesia, Japanese, Korean, Mandarin, Cantonese, Tamil, Thai, and Vietnamese.
+  - **135+ Countries**: Automatically merges and enriches `iptv-org` country feeds with secondary `Free-TV/IPTV` and FAST channels (auto-detects device locale or defaults to Malaysia `my`).
+  - **16 Curated & FAST Provider Packs**: `Free-TV/IPTV` (Global, Japan, South Korea, Taiwan, Hong Kong, Indonesia), `Samsung TV Plus` (AU, NZ, US, UK), `Dens.TV` Indonesia, `CGTN` International, `Doordarshan` India, `Pluto TV`, `Plex Live TV`, and `Roku Channel Live`.
+  - **14 Global Category Feeds**: `World News`, `World Sports`, `Movies`, `Music TV`, `Documentary`, `Science & Tech`, `Kids`, `Animation`, `Entertainment`, `Comedy`, `Travel`, `Business`, `Cooking`, and `Classic TV`.
+- **Native `AVKit` Live Monitor & System Media Integration**:
+  - Plays HTTP and HTTPS `.m3u8` / HLS streams (`NSAllowsArbitraryLoads: true`) while forwarding `#EXTINF` and `#EXTVLCOPT` `http-referrer` (`Referer`) and `http-user-agent` (`User-Agent`) headers to `AVURLAsset`.
+  - Supports Picture-in-Picture (PiP), AirPlay (`allowsExternalPlayback`), background audio (`UIBackgroundModes: audio`), Lock Screen / Control Center Now Playing and next/previous channel zapping (`MPRemoteCommandCenter`), plus iPad hardware keyboard shortcuts (`Cmd + Up` previous channel, `Cmd + Down` next channel, `Cmd + P` play/pause).
+  - Displays measured video resolution (`1080p`, `720p`) only after `AVPlayerItem.presentationSize` resolves.
+- **Broken-Stream Resilience & Safety Filtering**:
+  - 14-second connection watchdog and immediate `.mpd` (MPEG-DASH) detection so dead or unsupported streams never hang playback.
+  - Failed streams are quarantined offline locally for 24 hours (sorted below healthy feeds or optionally hidden) and trigger a configurable auto-skip countdown (`3s`, `5s`, `10s`, or off; capped at 8 consecutive auto-skips to prevent runaway loops).
+  - Optional NSFW & DMCA blocklist filtering powered by `iptv-org/api/blocklist.json` and Gazibo-TV's `blocklist.json`.
+- **Custom M3U Import, Saved Favorites & Broadcast Monitor Design (`DESIGN.md`)**:
+  - Import remote `http://` or `https://` M3U/M3U8 playlist links or paste raw `#EXTM3U` / `#EXTINF` text directly in the **Playlists** tab.
+  - Star favorite channels across any country or playlist in **Saved**, plus jump back into recent watch history.
+  - Built against [DESIGN.md](DESIGN.md) and W3C DTCG [tokens.json](tokens.json) (`@google/design.md` lint-clean) with **Studio Carbon** (`#111315`) dark mode, **Daylight Paper** (`#F5F4F0`) light mode, **Broadcast Vermilion** (`#C93B1E`) live tally accents, tabular `SF Mono` 3-digit channel indices, and `44x44pt` minimum touch targets.
 
-## Installing the `.ipa` on iPhone or iPad
+---
 
-Download `LayarTV-1.0.0-ios.ipa` from the [Releases](../../releases) page. Because LayarTV requires no paid Apple entitlements (such as VPN Network Extensions), all three install methods below work, including free Apple IDs.
+## Installation Guide (How to Install the `.ipa` on iPhone or iPad)
 
-1. **TrollStore (Permanent, no expiry on supported iOS versions)**:
-   - Open `LayarTV-1.0.0-ios.ipa` in **TrollStore** and tap **Install**.
-2. **Signing Certificate (Feather, ESign, GBox, Scarlet)**:
-   - Import your `.p12` certificate and `.mobileprovision` profile in your signer, import `LayarTV-1.0.0-ios.ipa`, sign, and install.
-3. **Free Apple ID Sideloading (SideStore, AltStore, Sideloadly, or iLoader)**:
-   - Open `LayarTV-1.0.0-ios.ipa` in **SideStore**, **AltStore**, **Sideloadly**, or **iLoader**, sign in with your Apple ID, and install over USB or Wi-Fi. Trust your Apple ID profile in **Settings > General > VPN & Device Management** if prompted.
+`LayarTV-1.0.0-ios.ipa` is compiled unsigned for `arm64` (`iOS 16.0+`) with an empty entitlements file, so any iOS signer or sideloading tool can install it without paid capabilities.
 
-## Building from Windows or macOS
+| Install Method | Supported iOS | Apple Account Needed | Expiry / Refresh |
+| :--- | :--- | :--- | :--- |
+| **TrollStore** | iOS 16.0 - 16.6.1, 16.7 RC, 17.0 | None | Permanent (no expiry) |
+| **Signing Certificates (`.p12` + `.mobileprovision`)** | iOS 16.0 - 18+ | 3rd-party or Paid Dev Cert | Valid for certificate duration (typically 1 year) |
+| **iLoader (`iloader.app`)** | iOS 16.0 - 18+ | Free Apple ID or Paid Dev | 7 days (Free ID) / 1 year (Paid Dev) |
+| **SideStore / AltStore / Sideloadly** | iOS 16.0 - 18+ | Free Apple ID or Paid Dev | 7 days (wireless auto-refresh in SideStore/AltStore) |
+| **LiveContainer** | iOS 16.0 - 18+ | Runs inside LiveContainer | Shared container (saves Free ID 3-app slot) |
 
-LayarTV uses [XcodeGen](https://github.com/yonaskolb/XcodeGen) and GitHub Actions (`macos-15`) to compile unsigned `arm64` `.ipa` archives without needing a local Mac:
+### 1. TrollStore (Permanent on Supported iOS Versions)
 
-```bash
-# On macOS with Xcode 16, xcodegen, and ldid installed:
-bash scripts/package-ipa.sh
+1. Download [`LayarTV-1.0.0-ios.ipa`](https://github.com/barangsejuk/layar-tv-ios/releases/download/v1.0.0/LayarTV-1.0.0-ios.ipa) on your iPhone or iPad.
+2. Open the **Files** app (or Safari downloads), tap **Share** on the `.ipa`, and select **TrollStore** (or open **TrollStore > `+` > Install IPA File**).
+3. Tap **Install**. LayarTV appears on your Home Screen permanently with no 7-day re-sign required.
+
+### 2. Signing Certificates (Feather, ESign, GBox, Scarlet)
+
+Use this method on **iOS 16 / 17 / 18+** with a UDID `.p12` certificate and `.mobileprovision` profile.
+
+1. **Enable Developer Mode (iOS 16+)**: Go to **Settings > Privacy & Security > Developer Mode**, toggle it **ON**, restart your device, and confirm.
+2. Open your on-device signer (**Feather**, **ESign**, **GBox**, or **Scarlet**) and confirm your `.p12` certificate and `.mobileprovision` profile are imported.
+3. Download [`LayarTV-1.0.0-ios.ipa`](https://github.com/barangsejuk/layar-tv-ios/releases/download/v1.0.0/LayarTV-1.0.0-ios.ipa) and import it into your signer's library.
+4. Sign and install the app. Bundle ID changes applied automatically by Feather or ESign work out of the box.
+5. Launch **LayarTV** and pick a country, APJ region, or custom M3U playlist.
+
+### 3. iLoader (Desktop USB Sideloading on Windows / macOS / Linux)
+
+[**iLoader**](https://iloader.app/) ([`nab138/iloader`](https://github.com/nab138/iloader)) signs and installs `.ipa` packages over USB from Windows, macOS, or Linux using either a **Free Apple ID** or a Paid Apple Developer account.
+
+1. **Install USB drivers (Windows only)**: Install Apple's desktop **iTunes** (non-Microsoft Store version) so Windows has Apple's `usbmuxd` device drivers (`macOS` includes them out of the box; on `Linux`, install `usbmuxd`).
+2. Download and open **iLoader** from [iloader.app](https://iloader.app/), then download [`LayarTV-1.0.0-ios.ipa`](https://github.com/barangsejuk/layar-tv-ios/releases/download/v1.0.0/LayarTV-1.0.0-ios.ipa) to your computer.
+3. Connect your iPhone or iPad via USB, unlock the screen, and tap **Trust** on the *Trust This Computer?* prompt.
+4. Sign in to **iLoader** with your Apple Account and select your connected device.
+5. Import `LayarTV-1.0.0-ios.ipa` in iLoader and start the installation so iLoader signs and pushes the app to your device.
+6. On your iPhone or iPad:
+   - Go to **Settings > General > VPN & Device Management**, select your Apple ID / Developer App profile, and tap **Trust**.
+   - On **iOS 16+**, ensure **Settings > Privacy & Security > Developer Mode** is enabled.
+7. Launch **LayarTV**.
+
+### 4. SideStore, AltStore, Sideloadly & LiveContainer (Free Apple ID)
+
+- **SideStore / AltStore**: Download [`LayarTV-1.0.0-ios.ipa`](https://github.com/barangsejuk/layar-tv-ios/releases/download/v1.0.0/LayarTV-1.0.0-ios.ipa) in Safari on your iPhone/iPad, open **SideStore** or **AltStore**, go to **My Apps > `+`**, and select the `.ipa`. SideStore and AltStore refresh the 7-day free signature automatically over Wi-Fi.
+- **Sideloadly (Windows / macOS)**: Open **Sideloadly**, connect your iPhone/iPad via USB (or Wi-Fi), drop `LayarTV-1.0.0-ios.ipa` into the IPA box, enter your Apple ID, and click **Start**, then trust the profile in **Settings > General > VPN & Device Management**.
+- **LiveContainer**: Import `LayarTV-1.0.0-ios.ipa` directly inside **LiveContainer** to launch LayarTV without consuming one of Apple's 3-app free sideload slots.
+
+---
+
+## Usage Guide & Custom M3U Format
+
+### 4-Tab Interface
+
+1. **Guide**: Pinned 16:9 Live Monitor Deck (portrait top deck on iPhone; side-by-side 48% monitor / 52% guide on iPad and landscape), quick regional/country rail, `All Countries` picker, category chips, search field, and indexed channel list.
+2. **Saved**: Your starred favorite channels and recent watch history across every country and playlist.
+3. **Playlists**: Tap **`+` (`Add M3U`)** to import a custom URL or raw `#EXTM3U` text, or switch directly between APJ Regions, APJ Languages, Curated/FAST Providers, and Global Category feeds.
+4. **Settings**: Configure **Auto-skip broken streams** and skip delay (`3s`, `5s`, `10s`), **Hide offline channels**, **Filter NSFW & DMCA channels**, **Theme** (`System`, `Studio Carbon Dark`, `Daylight Paper Light`), and storage maintenance (**Reset Offline Channel Marks**, **Clear Cached Playlists**, **Refresh Directory & Logos**).
+
+### Custom `#EXTM3U` Format Example
+
+LayarTV parses standard `#EXTINF` attributes (`tvg-id`, `tvg-logo`, `group-title`, `http-referrer`, `http-user-agent`) as well as `#EXTVLCOPT:` header overrides:
+
+```m3u
+#EXTM3U
+#EXTINF:-1 tvg-id="SampleNews.my" tvg-logo="https://example.com/logo.png" group-title="News" http-referrer="https://example.com" http-user-agent="Mozilla/5.0",Sample News HD
+https://example.com/live/stream.m3u8
+
+#EXTINF:-1 tvg-id="SportsFeed.sg" group-title="Sports",Sports Feed
+#EXTVLCOPT:http-referrer=https://player.example.org
+#EXTVLCOPT:http-user-agent=LayarTV-Custom/1.0
+https://player.example.org/hls/live.m3u8
 ```
 
-Or push to your fork on GitHub and run the **Build LayarTV iOS IPA** workflow under **Actions**.
+### Troubleshooting
 
-## Acknowledgements
+- **Geo-blocked public channels**: Many national free-to-air broadcasters restrict streams to domestic IP addresses. Switch to another channel, try a global FAST feed (`Samsung TV Plus`, `Pluto TV`, `Plex`), or connect from the channel's region.
+- **MPEG-DASH (`.mpd`) notice**: Apple's native `AVPlayer` supports HLS (`.m3u8`) and progressive HTTP streams, not `.mpd` DASH manifests. LayarTV detects `.mpd` links immediately and skips to the next working feed without stalling.
+- **Too many channels marked offline after Wi-Fi drops**: Open **Settings > Reset Offline Channel Marks** to restore every locally quarantined stream immediately.
 
-- **[iptv-org/iptv](https://github.com/iptv-org/iptv)** and **[iptv-org/api](https://github.com/iptv-org/api)**: Public community-maintained index of free live streams, countries, regions, logos, and blocklists.
+---
+
+## Project Layout & Building From Source (Windows, Linux, or macOS)
+
+```text
+layar-tv-ios/
+|-- .github/workflows/build-ipa.yml  # GitHub Actions macOS-15 cloud IPA build
+|-- App/
+|   |-- Assets.xcassets/AppIcon.appiconset/
+|   |-- Models/                      # Channel, ChannelCategory, CountryCatalog, PlaylistSource
+|   |-- Services/                    # M3UParser, IPTVOrgAPIService, ChannelStore, LivePlayerManager
+|   |-- Theme/DesignTokens.swift     # SwiftUI tokens synced with DESIGN.md
+|   |-- Views/                       # RootView, LiveGuideView, LivePlayerDeckView, PlaylistsView, SavedChannelsView, SettingsView
+|   |-- Info.plist
+|   `-- LayarTV.entitlements
+|-- scripts/
+|   |-- generate_icon.py             # Generates opaque 1024x1024 AppIcon.png from DESIGN.md palette
+|   `-- package-ipa.sh               # XcodeGen + xcodebuild Release arm64 + ldid packaging script
+|-- DESIGN.md                        # @google/design.md specification
+|-- tokens.json                      # W3C DTCG design tokens
+|-- project.yml                      # XcodeGen project definition
+`-- LICENSE                          # MIT License
+```
+
+### Cloud Build From Windows or Linux (No Local Mac Needed)
+
+1. Fork this repository (or push changes to `main`).
+2. Open **Actions > Build LayarTV iOS IPA > Run workflow** on GitHub.
+3. GitHub Actions compiles `LayarTV` in `Release` `arm64` on `macos-15`, seals entitlements with `ldid`, and uploads the downloadable artifact **`LayarTV-1.0.0-ios-ipa`**. (Markdown-only edits skip CI automatically via `paths-ignore: ['**.md']`.)
+
+### Local Build on macOS
+
+```bash
+# Requires Xcode 16+, Homebrew XcodeGen, and ldid
+brew install xcodegen ldid
+bash scripts/package-ipa.sh
+# Outputs unsigned arm64 package at dist/LayarTV-1.0.0-ios.ipa
+```
+
+---
+
+## Credits & Acknowledgements
+
+- **[iptv-org/iptv](https://github.com/iptv-org/iptv)** and **[iptv-org/api](https://github.com/iptv-org/api)**: Community-maintained index of public live streams, countries, regions, languages, channel logos, and blocklists.
 - **[Free-TV/IPTV](https://github.com/Free-TV/IPTV)**: Curated free-to-air playlists by country.
-- **[wadekarg/Gazibo-TV](https://github.com/wadekarg/Gazibo-TV)**: Inspiration for the country-tabbed guide, `iptv-org` enrichment, broken-stream blocklist, and 5-second auto-skip player flow.
+- **[wadekarg/Gazibo-TV](https://github.com/wadekarg/Gazibo-TV)**: Inspiration for the country-tabbed live TV guide, `iptv-org` enrichment, broken-stream blocklist, and auto-skip playback flow.
 
 ## Legal Notice & Disclaimer
 
